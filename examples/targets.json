@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "targets": [
+    {
+      "id": "vercel",
+      "name": "部署能力示例",
+      "purpose": "仅用于离线演示，资源ID是占位符",
+      "resources": [
+        [
+          "plugins",
+          "example-deploy@local.example"
+        ],
+        [
+          "apps",
+          "example-deploy-connector"
+        ]
+      ]
+    },
+    {
+      "id": "neon",
+      "name": "数据库能力示例",
+      "purpose": "仅用于离线演示，资源ID是占位符",
+      "resources": [
+        [
+          "apps",
+          "example-database-connector"
+        ]
+      ]
+    },
+    {
+      "id": "adobe",
+      "name": "图像能力示例",
+      "purpose": "仅用于离线演示，资源ID是占位符",
+      "resources": [
+        [
+          "plugins",
+          "example-images@local.example"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+model = "example-unchanged"
+
+[apps."example-database-connector"]
+enabled = false
+
+[apps."example-deploy-connector"]
+enabled = false
+
+[plugins."example-deploy@local.example"]
+enabled = false
+
+[plugins."example-images@local.example"]
+enabled = false
