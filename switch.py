@@ -103,14 +103,23 @@ def run(args):
             return {'leaseId':token,'target':args.target,'changedFields':len(changed),'status':'active','toolLoadingVerified':False}
         token = args.lease
         lease = state['leases'].get(token)
-        if lease is None: return {'leaseId':token,'released':True,'idempotent':True}
+        if lease is None:
+            previous = next((row for row in state.get('released', [])
+                             if row['leaseId'] == token and row['owner'] == args.owner
+                             and row['config'] == str(args.config.resolve())), None)
+            return {'leaseId':token,'released':previous is not None,'idempotent':True,
+                    'found':previous is not None,'changed':False,
+                    'reason':'already_released' if previous else 'unknown_lease_check_status'}
         if lease['owner'] != args.owner: raise ValueError('Owner mismatch; do not release another task')
         if lease['config'] != str(args.config.resolve()): raise ValueError('Config mismatch')
         changes = [] if args.keep_enabled else [(r,False) for r in lease['changed'] if value(config,r)]
         update_config(args.config,raw,changes)
+        state['released'] = (state.get('released', []) + [
+            {'leaseId': token, 'owner': args.owner, 'config': lease['config']}
+        ])[-32:]
         del state['leases'][token]
         write_json(args.state,state)
-        return {'leaseId':token,'released':True,'restoredFields':len(changes),'keptEnabled':args.keep_enabled,'runtimeDisconnectedVerified':False}
+        return {'leaseId':token,'released':True,'found':True,'changed':bool(changes),'restoredFields':len(changes),'keptEnabled':args.keep_enabled,'runtimeDisconnectedVerified':False}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
