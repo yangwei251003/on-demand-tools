@@ -34,3 +34,7 @@ python switch.py --config <同一配置> --targets <同一清单> --state <同�
 完整自有脚本、原有隔离测试和可移植Skill已归档。个人真实 `catalog.json`、`targets.json`、配置文件、租约状态和历史连接验证未公开；这不是当前用户插件清单的备份。公开版显式要求配置与清单参数，状态默认放入被忽略的 `.runtime/`。
 
 [验证记录](docs/VERIFICATION.md)区分隔离配置行为与真实宿主能力；没有实施云端启用或认证验证。后续可增加跨平台锁和宿主版本兼容记录。自有内容使用 [MIT](LICENSE)，Codex平台及第三方服务各自遵循其条款。
+
+## 使用与边界 · 只读对照
+
+沿用 --config、--targets 和 --state 参数，使用 `preview TARGET_ID`。original 表示租约前的配置，current 为当前配置，restoreOnRelease 依据默认释放策略。租约占用会阻止新的独立申请。无锁快照可能过时，不代表服务连接状态。

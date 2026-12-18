@@ -77,6 +77,28 @@ def run(args):
     config = tomllib.loads(raw.decode('utf-8-sig'))
     if args.action == 'list':
         return {'targets':[{'id':t['id'],'name':t['name'],'purpose':t['purpose'],'enabled':[value(config,r) for r in t['resources']]} for t in targets]}
+    if args.action == 'preview':
+        # No lock or journal creation. This is an advisory snapshot only.
+        target = next((row for row in targets if row['id'] == args.target), None)
+        if not target:
+            raise ValueError('Unknown target')
+        leases = [lease for lease in read_json(args.state, {'leases': {}})['leases'].values()
+                  if lease['config'] == str(args.config.resolve())]
+        rows = []
+        for resource in target['resources']:
+            current = value(config, resource)
+            holder = next((lease for lease in leases if resource in lease['resources']), None)
+            before = resource not in holder['changed'] if holder else current
+            rows.append({'resource': resource, 'original': before, 'current': current,
+                         'occupied': bool(holder), 'wouldEnable': not current and not holder,
+                         'restoreOnRelease': not before and (current if holder else True)})
+        blocked = any(row['occupied'] for row in rows)
+        if blocked:
+            for row in rows:
+                row['wouldEnable'] = False
+                if not row['occupied']:
+                    row['restoreOnRelease'] = False
+        return {'readOnly': True, 'blockedByLease': blocked, 'resources': rows}
     with locked(args.state):
         state = read_json(args.state, {'version':1,'leases':{}})
         if args.action == 'status': return state
@@ -127,6 +149,7 @@ def main():
     parser.add_argument('--state',type=Path,default=BASE/'.runtime/leases.json')
     parser.add_argument('--targets',type=Path,required=True)
     sub=parser.add_subparsers(dest='action',required=True)
+    sub.add_parser('preview').add_argument('target')
     sub.add_parser('list'); sub.add_parser('status')
     acquire=sub.add_parser('acquire'); acquire.add_argument('target'); acquire.add_argument('--owner',required=True)
     release=sub.add_parser('release'); release.add_argument('lease'); release.add_argument('--owner',required=True)

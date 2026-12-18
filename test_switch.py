@@ -18,7 +18,14 @@ with tempfile.TemporaryDirectory(prefix='on-demand-test-') as td:
     def call(action,**kwargs):
         return mod.run(Namespace(action=action,config=cfg,state=state,targets=targetfile,owner='test-a',keep_enabled=False,**kwargs))
     for target in targets['targets']:
+        original = (cfg.read_bytes(), state.read_bytes() if state.exists() else None)
+        preview = call('preview',target=target['id'])
+        assert all(row['wouldEnable'] for row in preview['resources'])
+        assert original == (cfg.read_bytes(), state.read_bytes() if state.exists() else None)
         result=call('acquire',target=target['id']); token=result['leaseId']
+        held = call('preview',target=target['id'])
+        assert held['blockedByLease']
+        assert all(row['restoreOnRelease'] and not row['wouldEnable'] for row in held['resources'])
         after=tomllib.loads(cfg.read_text(encoding='utf-8'))
         assert all(mod.value(after,r) for r in target['resources'])
         expected=copy.deepcopy(baseline)
